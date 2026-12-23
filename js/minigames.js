@@ -1,5 +1,5 @@
-import { drawHero, drawCat, ICONS } from './art.js?v=4';
-import { sfx } from './audio.js?v=4';
+import { drawHero, drawCat, ICONS } from './art.js?v=5';
+import { sfx } from './audio.js?v=5';
 export const h = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 export function pix(w, hh, draw, cls = '') { const c = h('canvas', 'pix ' + cls); c.width = w; c.height = hh; draw(c.getContext('2d')); return c; }
 export const icon = (n, ...a) => pix(16, 16, (c) => ICONS[n](c, ...a), 'icon');
@@ -39,8 +39,8 @@ const lights = {
     // sol[i]: 눌러야 하는 방. 누를 때마다 뒤집히므로 힌트는 항상 정답
     const flip = (i) => { const x = i % 3, y = Math.floor(i / 3); sol[i] ^= 1; [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const X = x + a, Y = y + b; if (X >= 0 && X < 3 && Y >= 0 && Y < 3) on[Y * 3 + X] ^= 1; }); };
     const draw = () => cells.forEach((c, i) => { c.classList.toggle('on', !!on[i]); c.classList.remove('hint'); c.setAttribute('aria-label', `${c.textContent}호 ${on[i] ? '켜짐' : '꺼짐'}`); });
-    const next = () => { on = Array(9).fill(0); sol = Array(9).fill(0); shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 4 + n).forEach(flip); cells.forEach((c, i) => { c.innerHTML = `<b>${n + 2}0${i + 1}</b>`; }); taps = 0; hint.disabled = true; hint.textContent = '힌트 (12번 누르면 열림)'; ui.set(n); draw(); lock = false; };
-    for (let i = 0; i < 9; i++) { const b = h('button', 'classroom'); b.onpointerdown = () => { if (lock) return; if (!sol[i]) ui.miss(); flip(i); draw(); sfx.tap(); if (++taps >= 12) { hint.disabled = false; hint.textContent = '힌트 보기'; } if (on.some(Boolean)) return; lock = true; n++; ui.set(n); sfx.ok(); setTimeout(() => { if (!root.isConnected) return; n >= GOAL ? done(ui.result()) : next(); }, 600); }; cells.push(b); g.append(b); }
+    const next = () => { on = Array(9).fill(0); sol = Array(9).fill(0); shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 3 + n).forEach(flip); cells.forEach((c, i) => { c.innerHTML = `<b>${n + 2}0${i + 1}</b>`; }); taps = 0; hint.disabled = true; hint.textContent = '힌트 (8번 누르면 열림)'; ui.set(n); draw(); lock = false; };
+    for (let i = 0; i < 9; i++) { const b = h('button', 'classroom'); b.onpointerdown = () => { if (lock) return; if (!sol[i]) ui.miss(); flip(i); draw(); sfx.tap(); if (++taps >= 8) { hint.disabled = false; hint.textContent = '힌트 보기'; } if (on.some(Boolean)) return; lock = true; n++; ui.set(n); sfx.ok(); setTimeout(() => { if (!root.isConnected) return; n >= GOAL ? done(ui.result()) : next(); }, 600); }; cells.push(b); g.append(b); }
     hint.onclick = () => { if (lock) return; const i = sol.indexOf(1); if (i >= 0) { draw(); cells[i].classList.add('hint'); } }; next();
   },
 };
@@ -51,10 +51,10 @@ const cable = {
     const ends = (t) => (t.bend ? [t.r % 4, (t.r + 1) % 4] : [t.r % 4, (t.r + 2) % 4]);
     const trace = () => { const lit = new Set(); let x = 0, y = r0, from = 3; for (;;) { const i = y * N + x; if (x < 0 || y < 0 || x >= N || y >= N || lit.has(i)) return { lit }; const e = ends(tiles[i]); if (!e.includes(from)) return { lit }; lit.add(i); const out = e[0] === from ? e[1] : e[0]; if (x === N - 1 && y === r1 && out === 1) return { lit, ok: true }; x += D[out][0]; y += D[out][1]; from = (out + 2) % 4; } };
     // 왼쪽에서 오른쪽까지 겹치지 않는 길을 만들고, 그 모양대로 조각을 놓음
-    const route = (min) => { for (;;) { r0 = rnd(N); r1 = rnd(N); const p = [[0, r0]], seen = new Set([r0 * N]); for (;;) { const [x, y] = p.at(-1); if (x === N - 1 && y === r1 && p.length >= min) return p; const o = D.map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N && !seen.has(b * N + a)); if (!o.length || p.length > 19) break; const q = pick(o); seen.add(q[1] * N + q[0]); p.push(q); } } };
+    const route = (min) => { for (;;) { r0 = rnd(N); r1 = rnd(N); const p = [[0, r0]], seen = new Set([r0 * N]); for (;;) { const [x, y] = p.at(-1); if (x === N - 1 && y === r1 && p.length >= min) return p; const o = D.map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N && !seen.has(b * N + a)); if (!o.length || p.length > 13) break; const q = pick(o); seen.add(q[1] * N + q[0]); p.push(q); } } };
     const draw = () => { const { lit, ok } = trace(); tiles.forEach((t, i) => { const c = t.cv.getContext('2d'), w = lit.has(i) ? '#ffd166' : '#8492b8'; c.clearRect(0, 0, 16, 16); c.fillStyle = '#0b1024'; if (t.bend) { c.fillRect(5, 0, 6, 11); c.fillRect(5, 5, 11, 6); c.fillStyle = w; c.fillRect(6, 0, 4, 10); c.fillRect(6, 6, 10, 4); } else { c.fillRect(5, 0, 6, 16); c.fillStyle = w; c.fillRect(6, 0, 4, 16); } t.cv.style.transform = `rotate(${t.r * 90}deg)`; }); return ok; };
     const next = () => {
-      const p = route(9 + n * 3); tiles = Array.from({ length: N * N }, () => ({ bend: Math.random() < 0.6 }));
+      const p = route(7 + n * 2); tiles = Array.from({ length: N * N }, () => ({ bend: Math.random() < 0.6 }));
       p.forEach(([x, y], k) => { const a = k ? p[k - 1] : [-1, y], b = p[k + 1] || [N, y]; tiles[y * N + x].bend = !(a[0] === b[0] || a[1] === b[1]); });
       g.replaceChildren(); for (let y = 0; y < N; y++) { const L = h('div', 'port'), Rr = h('div', 'port'); if (y === r0) L.append(icon('pc')); if (y === r1) Rr.append(icon('proj')); g.append(L); for (let x = 0; x < N; x++) { const t = tiles[y * N + x], b = h('button', 'wire'); t.cv = pix(16, 16, () => {}); b.append(t.cv); b.setAttribute('aria-label', `선 조각 ${y + 1}행 ${x + 1}열`); b.onpointerdown = () => { if (lock) return; t.r++; sfx.tap(); if (!draw()) return; lock = true; n++; ui.set(n); sfx.ok(); flash(g, 'good'); setTimeout(() => { if (!root.isConnected) return; n >= GOAL ? done(ui.result()) : next(); }, 800); }; g.append(b); } g.append(Rr); }
       do tiles.forEach((t) => { t.r = rnd(4); }); while (trace().lit.size > 2); ui.set(n); draw(); lock = false;

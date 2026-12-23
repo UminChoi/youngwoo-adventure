@@ -1,7 +1,7 @@
-import { CONFIG as C } from './config.js?v=4';
-import * as A from './art.js?v=4';
-import { MINI, h, pix, icon, pick, shuffle } from './minigames.js?v=4';
-import * as au from './audio.js?v=4';
+import { CONFIG as C } from './config.js?v=5';
+import * as A from './art.js?v=5';
+import { MINI, h, pix, icon, pick, shuffle } from './minigames.js?v=5';
+import * as au from './audio.js?v=5';
 const { sfx } = au, T = A.T, $ = (s) => document.querySelector(s), ui = $('#ui'), app = $('#app');
 const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -165,7 +165,7 @@ async function ending() {
   save(); hud(); busy--; finale();
 }
 // 직접 입력한 글자가 들어가므로 화면에는 항상 textContent로 넣을 것
-const giftName = (i, note) => { const x = C.gifts[i]; return x.input && note ? note : note ? `${x.name} (${note})` : x.name; };
+const giftName = (i, note) => { const x = C.gifts[i]; return x.input && note ? note : note ? `${x.name} · ${note}` : x.name; };
 function finale() {
   au.birthday(); const g = C.gifts[S.gift]; for (let i = 0; i < 36; i++) { const c = h('div', 'conf'); c.style.cssText = `left:${Math.random() * 100}%;background:${pick(['#ffd166', '#e4573d', '#7fd0f2', '#8ff0b8', '#fff'])};animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s`; ui.append(c); }
   panel(`${C.hero}야, 생일 축하해!`, (p) => {

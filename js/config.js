@@ -9,7 +9,7 @@ export const CONFIG = {
   // choices: 고른 뒤 한 번 더 고르는 목록, input: 직접 입력
   gifts: [
     { icon: 'roll', name: '고디바 초코 롤케익', desc: '진한 초코가 돌돌' },
-    { icon: 'cushion', name: '치이카와 쿠션', desc: '캐릭터를 고를 수 있어요', choices: ['치이카와', '하치와레', '우사기', '모몽가', '랏코', '쿠리만쥬', '시사'] },
+    { icon: 'cushion', name: '치이카와 쿠션', desc: '캐릭터를 고를 수 있어요', choices: ['치이카와', '하치와레', '우사기(예약판매)', '모몽가'] },
     { icon: 'pencil', name: '위에 2개 다 너무 밤티;', desc: '원하는 걸 직접 적기', input: true },
   ],
 
@@ -26,12 +26,12 @@ export const CONFIG = {
   startMoney: 10000,
   startHp: 80,
   startStress: 15,
-  walkCost: 0.1,            // 한 칸 걸을 때 줄어드는 체력
+  walkCost: 0.11,            // 한 칸 걸을 때 줄어드는 체력
   venomAt: 90,               // 스트레스가 이 값을 넘으면 표독해짐
 
   jobs: {
-    campus: { name: '교내 근로', pay: 80000, hp: 16, stress: 28 },
-    reels: { name: '릴스 찍기', min: 30000, max: 300000, hp: 24, stress: 40 },
+    campus: { name: '교내 근로', pay: 80000, hp: 18, stress: 28 },
+    reels: { name: '릴스 찍기', min: 30000, max: 300000, hp: 26, stress: 40 },
   },
   phone: { stress: 10, battery: 25 },
 
@@ -39,7 +39,7 @@ export const CONFIG = {
 
   // 식당가: 왼쪽부터 순서대로 놓임. tab: 돈이 모자라면 외상 가능
   foods: [
-    { icon: 'soup', name: '찌개찌개', kind: '한식', price: 9000, hp: 75, stress: 12, note: '보글보글, 배 채우기는 여기가 1등' },
+    { icon: 'soup', name: '찌개찌개', kind: '한식', price: 8000, hp: 75, stress: 12, note: '보글보글, 배 채우기는 여기가 1등' },
     { icon: 'bowl', name: 'The 빱집', kind: '덮밥', price: 7500, hp: 60, stress: 14, note: '한 그릇 싹싹 비우기' },
     { icon: 'burrito', name: '밀플랜비', kind: '부리또', price: 7000, hp: 45, stress: 20, note: '한 손에 들고 와앙' },
     { icon: 'cutlet', name: '백소정', kind: '돈까스', price: 11000, hp: 55, stress: 30, note: '바삭한 소리에 표독함이 녹는다' },
