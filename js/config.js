@@ -33,30 +33,14 @@ export const CONFIG = {
   },
   phone: { stress: 12, battery: 25 },
 
-  shops: {
-    cafeteria: {
-      name: '학생복지관 학생식당',
-      menu: [
-        { icon: 'rice', name: '천원의 밥상', price: 1000, hp: 20, stress: 3, note: '돈이 모자라면 외상도 됨' },
-        { icon: 'bowl', name: '제육덮밥', price: 5500, hp: 45, stress: 10, note: '실패가 없는 선택' },
-        { icon: 'cutlet', name: '치즈돈까스', price: 6500, hp: 50, stress: 15, note: '치즈가 늘어남' },
-      ],
-    },
-    foodcourt: {
-      name: '창업보육센터 푸드코트',
-      menu: [
-        { icon: 'soup', name: '뜨끈한 국밥', price: 9000, hp: 75, stress: 12, note: '든든함 1등' },
-        { icon: 'mala', name: '마라탕', price: 13000, hp: 60, stress: 30, note: '표독함이 땀으로 빠짐' },
-        { icon: 'noodle', name: '크림파스타', price: 11000, hp: 50, stress: 22, note: '오늘은 생일이니까' },
-      ],
-    },
-    shuttle: {
-      name: '셔틀콕 간식 코너',
-      menu: [
-        { icon: 'kimbap', name: '삼각김밥 + 컵라면', price: 3500, hp: 30, stress: 6, note: '3분이면 완성' },
-        { icon: 'coffee', name: '아이스 아메리카노', price: 2500, hp: 5, stress: 14, note: '얼어 죽어도 아이스' },
-        { icon: 'cake', name: '생일 조각케이크', price: 6800, hp: 20, stress: 28, note: '초는 셀프' },
-      ],
-    },
-  },
+  mateStress: 10,            // 룸메이트의 빈 침대 (한 판에 한 번)
+
+  // 식당가: 왼쪽부터 순서대로 놓임. tab: 돈이 모자라면 외상 가능
+  foods: [
+    { icon: 'soup', name: '찌개찌개', kind: '한식', price: 9000, hp: 75, stress: 12, note: '보글보글, 배 채우기는 여기가 1등' },
+    { icon: 'bowl', name: 'The 빱집', kind: '덮밥', price: 7500, hp: 60, stress: 14, note: '한 그릇 싹싹 비우기' },
+    { icon: 'burrito', name: '밀플랜비', kind: '부리또', price: 7000, hp: 45, stress: 20, note: '한 손에 들고 와앙' },
+    { icon: 'cutlet', name: '백소정', kind: '돈까스', price: 11000, hp: 55, stress: 30, note: '바삭한 소리에 표독함이 녹는다' },
+    { icon: 'kimbap', name: '삼각김밥', price: 1500, hp: 20, stress: 4, note: '돈이 모자라면 외상도 됨', tab: true },
+  ],
 };

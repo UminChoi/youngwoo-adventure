@@ -1,5 +1,5 @@
-import { drawHero, drawCat, ICONS } from './art.js';
-import { sfx } from './audio.js';
+import { drawHero, drawCat, ICONS } from './art.js?v=2';
+import { sfx } from './audio.js?v=2';
 export const h = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 export function pix(w, hh, draw, cls = '') { const c = h('canvas', 'pix ' + cls); c.width = w; c.height = hh; draw(c.getContext('2d')); return c; }
 export const icon = (n, ...a) => pix(16, 16, (c) => ICONS[n](c, ...a), 'icon');

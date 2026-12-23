@@ -72,76 +72,54 @@ export function drawCat(c, x, y) {
   R(c, x + 3, y + 5, 1, 1, o); R(c, x + 6, y + 5, 1, 1, o); R(c, x + 4, y + 6, 2, 2, w); R(c, x + 13, y + 1, 2, 7, o); R(c, x + 4, y + 10, 2, 2, w); R(c, x + 9, y + 10, 2, 2, w);
 }
 
-// ── 캠퍼스 맵 (실제 에리카캠퍼스의 상대 위치를 줄여서 옮김) ───────────
-export const MAP = { w: 34, h: 42 };
-export const VROADS = [7, 16, 25], HROADS = [6, 14, 23, 31, 39];
-export const LAKE = { x: 12.5, y: 18.6, rx: 3.1, ry: 2.2 };
+// ── 캠퍼스 맵: 위쪽 식당가, 가운데 융합교육관, 아래쪽 기숙사 ───────────
+export const MAP = { w: 20, h: 30 };
 export const BUILDINGS = [
-  { id: 'media', name: '언론정보관', x: 9, y: 2, w: 6, h: 4, wall: '#c77f5c', dark: '#a4603f' },
-  { id: 'biz', name: '경상관', x: 18, y: 1, w: 7, h: 5, wall: '#d9c3a0', dark: '#b79c74' },
-  { id: 'main', name: '본관', x: 0, y: 9, w: 7, h: 5, wall: '#e3dccd', dark: '#bcb19b', cols: true },
-  { id: 'global', name: '글로벌문화통상관', x: 9, y: 9, w: 7, h: 5, wall: '#c9764f', dark: '#a4562f' },
-  { id: 'sci1', name: '제1과학기술관', x: 18, y: 9, w: 7, h: 5, wall: '#cfd3da', dark: '#a2a9b5' },
-  { id: 'shuttle', name: '셔틀콕', x: 28, y: 10, w: 5, h: 4, wall: '#4f93c9', dark: '#33699a', glass: true },
-  { id: 'design', name: '디자인문화관', x: 0, y: 18, w: 7, h: 5, wall: '#d98a63', dark: '#b1653f' },
-  { id: 'cafeteria', name: '학생복지관', x: 18, y: 18, w: 7, h: 5, wall: '#e0b36c', dark: '#b98a42' },
-  { id: 'eng1', name: '제1공학관', x: 27, y: 18, w: 7, h: 5, wall: '#c4896b', dark: '#9d6446' },
-  { id: 'sports', name: '예체능대학', x: 0, y: 26, w: 7, h: 5, wall: '#b9c4b0', dark: '#8e9c83' },
-  { id: 'library', name: '학술정보관', x: 9, y: 25, w: 7, h: 6, wall: '#d6dce6', dark: '#a4aec0', glass: true },
-  { id: 'eng4', name: '제4공학관', x: 18, y: 26, w: 7, h: 5, wall: '#c98d6e', dark: '#a36849' },
-  { id: 'foodcourt', name: '창업보육센터', x: 27, y: 26, w: 7, h: 5, wall: '#8fb4a8', dark: '#648a7e' },
-  { id: 'injae', name: '인재관', x: 9, y: 34, w: 7, h: 5, wall: '#cfa58a', dark: '#a87c60', dorm: true },
-  { id: 'dorm', name: '창의인재원', x: 18, y: 33, w: 7, h: 6, wall: '#dd9270', dark: '#b46a48', dorm: true },
-  { id: 'happy', name: '행복관', x: 27, y: 34, w: 7, h: 5, wall: '#e2c79f', dark: '#b89a6d', dorm: true },
+  { id: 'edu', name: '융합교육관', x: 12, y: 10, w: 7, h: 7, wall: '#d6dce6', dark: '#8f9cb3', glass: true },
+  { id: 'dorm', name: '창의인재원', x: 1, y: 20, w: 7, h: 6, wall: '#dd9270', dark: '#b46a48', dorm: true },
 ];
-const road = (x, y) => x >= 0 && y >= 0 && x < MAP.w && y < MAP.h && (VROADS.some((v) => (x === v || x === v + 1) && y < 41) || HROADS.some((h) => y === h || y === h + 1));
-const inLake = (x, y, pad = 0) => ((x - LAKE.x) / (LAKE.rx + pad)) ** 2 + ((y - LAKE.y) / (LAKE.ry + pad)) ** 2 < 1;
-const inField = (x, y) => x < 7 && y >= 33 && y < 39;
+const inR = (x, y, [a, b, c, d]) => x >= a && x <= c && y >= b && y <= d;
+const STREET = [1, 3, 18, 6], ROADS = [[9, 7, 10, 27], [9, 17, 18, 18], [1, 26, 10, 27]];
+const street = (x, y) => inR(x, y, STREET);
+const road = (x, y) => street(x, y) || ROADS.some((r) => inR(x, y, r));
 const built = (x, y) => BUILDINGS.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+// 식당가 메뉴 5곳의 위치 (config.js의 foods 순서대로)
+export const FOOD_SPOTS = [2.7, 6.3, 10, 13.7, 17.3].map((x) => [x * T, 86]);
 export const TREES = [];
 for (let y = 0; y < MAP.h; y++) for (let x = 0; x < MAP.w; x++) {
-  const lakeSide = x >= 9 && x <= 15 && y >= 16 && y <= 22;
-  if (road(x, y) || built(x, y) || inField(x, y) || (y < 2 && (x === 24 || x === 27))) continue;
-  if (lakeSide ? (y === 16 && x !== 12) || (y < 20 && (x === 9 || x === 15) && hash(x, y) < 0.5) : hash(x + 3, y) < 0.5) TREES.push({ x, y, k: hash(y, x) < 0.75 ? 0 : 1 });
+  if (road(x, y) || built(x, y)) continue;
+  if (hash(x + 3, y) < (y < 3 ? 0.7 : 0.42)) TREES.push({ x, y, k: hash(y, x) < 0.75 ? 0 : 1 });
 }
-export const TRIPOD = { x: 14, y: 22 };
 const treeAt = new Set(TREES.map((t) => t.x + ',' + t.y));
 export function campusSolid(x, y) {
-  if (x < 0 || y < 0 || x >= MAP.w || y >= MAP.h) return true;
-  return built(x, y) || treeAt.has(x + ',' + y) || inLake(x + 0.5, y + 0.5, 0.15) || (x === TRIPOD.x && y === TRIPOD.y);
+  return x < 0 || y < 0 || x >= MAP.w || y >= MAP.h || built(x, y) || treeAt.has(x + ',' + y);
 }
 
 export function drawCampus(c) {
   for (let y = 0; y < MAP.h; y++) for (let x = 0; x < MAP.w; x++) {
     const X = x * T, Y = y * T;
     if (road(x, y)) {
-      R(c, X, Y, T, T, '#9aa3b5');
-      for (let i = 0; i < 3; i++) R(c, X + Math.floor(hash(x * 9 + i, y) * 15), Y + Math.floor(hash(x, y * 9 + i) * 15), 2, 1, i ? '#8b94a8' : '#b3bbca');
+      if (street(x, y)) {
+        R(c, X, Y, T, T, '#d9b48c');
+        for (let j = 0; j < 4; j++) { R(c, X, Y + j * 4 + 3, T, 1, '#c29a70'); R(c, X + (j % 2 ? 4 : 12), Y + j * 4, 1, 3, '#c29a70'); }
+        if (hash(x, y) < 0.3) R(c, X + 5, Y + 4, 7, 3, '#e6c7a4');
+      } else {
+        R(c, X, Y, T, T, '#9aa3b5');
+        for (let i = 0; i < 3; i++) R(c, X + Math.floor(hash(x * 9 + i, y) * 15), Y + Math.floor(hash(x, y * 9 + i) * 15), 2, 1, i ? '#8b94a8' : '#b3bbca');
+        if (x === 9 && y % 2 === 0 && y > 7 && y < 26 && y !== 18) R(c, X + 15, Y + 3, 2, 9, '#ffe08a');
+      }
       if (!road(x - 1, y)) { R(c, X, Y, 2, T, '#f8fbff'); R(c, X + 2, Y, 1, T, '#7f889c'); }
       if (!road(x + 1, y)) { R(c, X + 14, Y, 2, T, '#f8fbff'); R(c, X + 13, Y, 1, T, '#7f889c'); }
       if (!road(x, y - 1)) { R(c, X, Y, T, 2, '#dfe8f4'); R(c, X, Y + 2, T, 1, '#7f889c'); }
       if (!road(x, y + 1)) R(c, X, Y + 14, T, 2, '#f8fbff');
-      if (x === 25 && y % 2 === 0 && !HROADS.some((h) => y === h || y === h + 1)) R(c, X + 15, Y + 3, 2, 9, '#ffe08a');
     } else {
       R(c, X, Y, T, T, '#e6eef8');
       for (let i = 0; i < 4; i++) R(c, X + Math.floor(hash(x * 7 + i, y) * 14), Y + Math.floor(hash(x, y * 7 + i) * 14), 3, 1, i < 2 ? '#f8fbff' : '#cfdcec');
       if (hash(x, y + 50) < 0.16) { R(c, X + 5, Y + 9, 1, 3, '#7fa07a'); R(c, X + 7, Y + 8, 1, 4, '#94b48c'); R(c, X + 9, Y + 10, 1, 2, '#7fa07a'); }
     }
   }
-  // 대운동장
-  const oval = (cx, cy, rx, ry, col) => { for (let j = -ry; j < ry; j++) { const w = Math.round(rx * Math.sqrt(1 - ((j + 0.5) / ry) ** 2)); R(c, cx - w, cy + j, w * 2, 1, col); } };
-  oval(56, 576, 52, 44, '#c4664d'); oval(56, 576, 47, 39, '#e9a48f'); oval(56, 576, 45, 37, '#c4664d'); oval(56, 576, 36, 29, '#a9cba3');
-  R(c, 55, 549, 2, 54, '#f8fbff'); oval(56, 576, 9, 9, '#f8fbff'); oval(56, 576, 7, 7, '#a9cba3');
-  // 호수공원
-  const lx = LAKE.x * T, ly = LAKE.y * T, rx = LAKE.rx * T, ry = LAKE.ry * T;
-  oval(lx, Math.round(ly), rx + 5, Math.round(ry + 4), '#b8a48c'); oval(lx, Math.round(ly), rx + 2, Math.round(ry + 2), '#dff3fb');
-  oval(lx, Math.round(ly) + 1, rx - 3, Math.round(ry - 2), '#4b9fd0'); oval(lx, Math.round(ly) + 4, rx - 9, Math.round(ry - 8), '#3a89bd');
-  for (let i = 0; i < 12; i++) R(c, Math.round(lx - 30 + hash(i, 2) * 52), Math.round(ly - 20 + hash(2, i) * 42), 6, 1, '#8fd0ec');
-  [[186, 288], [204, 296]].forEach(([x, y]) => { R(c, x, y + 3, 8, 4, '#fff'); R(c, x - 2, y, 4, 5, '#fff'); R(c, x - 4, y + 2, 2, 1, '#f0a13a'); R(c, x - 1, y + 1, 1, 1, '#251f33'); R(c, x, y + 7, 9, 1, '#2f78a8'); });
-  R(c, 160, 342, 80, 26, '#7b5638'); for (let i = 0; i < 80; i += 8) R(c, 160 + i, 342, 7, 25, i % 16 ? '#a87a52' : '#b5875d');
+  FOOD_SPOTS.forEach(([x, y]) => { const X = Math.round(x); R(c, X - 13, y - 4, 26, 11, '#8e4a35'); R(c, X - 12, y - 3, 24, 9, '#e4573d'); R(c, X - 9, y - 1, 18, 5, '#ffd166'); });
   BUILDINGS.forEach((b) => drawBuilding(c, b));
-  // 정문
-  [[24, 0], [27, 0]].forEach(([x]) => { R(c, x * T + 2, 0, 12, 26, '#251f33'); R(c, x * T + 3, 1, 10, 24, '#d6dce6'); R(c, x * T + 3, 1, 10, 4, '#fff'); R(c, x * T + 5, 9, 6, 10, '#2f6fc4'); });
 }
 function drawBuilding(c, b) {
   const X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, roof = 22, o = '#251f33';
@@ -187,7 +165,7 @@ export function drawTripod(c, x, y) {
 export const ROOM = { w: 9, h: 11 };
 export function roomSolid(x, y) {
   if (x < 0 || x > 8 || y < 2 || y > 9) return true;
-  return (x <= 2 && x >= 1 && y >= 2 && y <= 4) || (x >= 4 && x <= 5 && y === 2) || (x >= 7 && y >= 5 && y <= 7);
+  return (x <= 2 && x >= 1 && y >= 2 && y <= 4) || (x >= 1 && x <= 2 && y >= 6 && y <= 8) || (x >= 4 && x <= 5 && y === 2) || (x >= 7 && y >= 5 && y <= 9);
 }
 export function drawRoom(c, { made, sleeping, pal }) {
   const o = '#251f33';
@@ -201,17 +179,45 @@ export function drawRoom(c, { made, sleeping, pal }) {
   if (sleeping) { c.save && c.save(); drawHero(c, 24, 33, { pal, mood: 'tired' }); }
   if (made) { R(c, 17, 50, 30, 29, '#2f6fc4'); R(c, 17, 50, 30, 5, '#e4eefc'); R(c, 20, 60, 24, 2, '#5b93dd'); R(c, 20, 68, 24, 2, '#5b93dd'); }
   else { R(c, 16, 47, 32, 33, '#2f6fc4'); R(c, 16, 47, 32, 4, '#e4eefc'); [[19, 56, 9], [28, 60, 14], [21, 66, 12], [33, 71, 11], [24, 74, 6]].forEach(([x, y, w]) => { R(c, x, y, w, 2, '#214f92'); R(c, x + 2, y - 2, w - 3, 1, '#78a8e8'); }); if (!sleeping) { R(c, 40, 74, 14, 10, '#2f6fc4'); R(c, 42, 80, 12, 2, '#214f92'); } }
+  // 룸메이트 침대 (비어 있음)
+  R(c, 15, 92, 34, 53, o); R(c, 16, 93, 32, 51, '#8e6440'); R(c, 18, 98, 28, 44, '#fff'); R(c, 22, 100, 20, 10, '#dfe8f4'); R(c, 17, 114, 30, 29, '#3fae78'); R(c, 17, 114, 30, 5, '#dff5e8'); R(c, 20, 124, 24, 2, '#7fd3a6'); R(c, 20, 132, 24, 2, '#7fd3a6');
   // 옷장
   R(c, 62, 8, 36, 40, o); R(c, 63, 9, 34, 37, '#b9793f'); R(c, 65, 12, 14, 31, '#d1935a'); R(c, 81, 12, 14, 31, '#d1935a'); R(c, 76, 26, 2, 5, '#ffe08a'); R(c, 82, 26, 2, 5, '#ffe08a');
   // 욕실 문
   R(c, 109, 5, 24, 29, o); R(c, 111, 7, 20, 27, '#7fc3cf'); R(c, 114, 10, 14, 9, '#dff3fb'); R(c, 126, 22, 2, 3, '#fff'); R(c, 109, 34, 24, 8, '#dff3fb'); R(c, 109, 41, 24, 1, '#7fc3cf');
   // 러그
-  R(c, 42, 88, 52, 36, '#e4573d'); R(c, 44, 90, 48, 32, '#f6e3c4'); R(c, 48, 94, 40, 24, '#e4573d'); R(c, 52, 98, 32, 16, '#f0a13a');
+  R(c, 56, 90, 46, 36, '#e4573d'); R(c, 58, 92, 42, 32, '#f6e3c4'); R(c, 62, 96, 34, 24, '#e4573d'); R(c, 66, 100, 26, 16, '#f0a13a');
   // 책상
   R(c, 112, 78, 30, 50, o); R(c, 113, 79, 28, 48, '#c89b6b'); R(c, 113, 79, 28, 40, '#e0b685'); R(c, 118, 84, 17, 12, o); R(c, 119, 85, 15, 10, '#4b9fd0'); R(c, 118, 97, 17, 7, '#cfd3da'); R(c, 120, 107, 8, 8, '#e4573d'); R(c, 130, 108, 6, 6, '#fff');
+  R(c, 112, 127, 30, 34, o); R(c, 113, 128, 28, 32, '#c89b6b'); R(c, 113, 128, 28, 24, '#e0b685'); R(c, 118, 132, 9, 11, '#3fae78'); R(c, 120, 134, 5, 3, '#fff'); R(c, 131, 133, 6, 8, '#4b9fd0');
   // 현관
   R(c, 60, 160, 24, 16, '#8e6440'); R(c, 60, 150, 24, 11, '#6f8f6a'); R(c, 62, 152, 20, 7, '#8fb088');
   R(c, 0, 162, 60, 14, '#33283a'); R(c, 84, 162, 60, 14, '#33283a');
+}
+
+// ── 융합교육관 내부 ─────────────────────────
+export const HALL = { counter: [1, 3, 3, 4], tripod: [6, 6], table: [1, 7, 2, 8] };
+export function hallSolid(x, y) {
+  return x < 0 || x > 8 || y < 2 || y > 9 || inR(x, y, HALL.counter) || inR(x, y, HALL.table) || (x === HALL.tripod[0] && y === HALL.tripod[1]) || (x === 8 && y === 9);
+}
+export function drawHall(c) {
+  const o = '#251f33';
+  R(c, 0, 0, 144, 176, '#33283a'); R(c, 2, 2, 140, 32, '#eef2f8'); R(c, 2, 28, 140, 4, '#4f93c9'); R(c, 2, 32, 140, 2, '#33699a');
+  for (let y = 34; y < 162; y += 16) for (let x = 2; x < 142; x += 14) R(c, x, y, 14, 16, ((x - 2) / 14 + (y - 34) / 16) % 2 ? '#c9d2e0' : '#d8dfea');
+  // 책장과 창문
+  R(c, 8, 4, 48, 28, o); R(c, 9, 5, 46, 26, '#b9793f'); for (let j = 0; j < 2; j++) { R(c, 11, 7 + j * 12, 42, 10, '#6d4030'); for (let i = 0; i < 10; i++) { const bh = 6 + Math.floor(hash(i, j + 4) * 4); R(c, 12 + i * 4, 17 + j * 12 - bh, 3, bh, ['#e4573d', '#2f6fc4', '#3fae78', '#ffd166', '#fff'][Math.floor(hash(j + 2, i) * 5)]); } }
+  R(c, 61, 6, 20, 18, o); R(c, 63, 8, 16, 14, '#9ed4ef'); R(c, 63, 18, 16, 4, '#fff'); R(c, 70, 8, 2, 14, '#fff');
+  // 근로 데스크
+  R(c, 15, 46, 50, 35, o); R(c, 16, 47, 48, 33, '#8e6440'); R(c, 16, 47, 48, 17, '#e0b685'); R(c, 16, 64, 48, 2, '#6d4030'); R(c, 20, 41, 16, 13, o); R(c, 21, 42, 14, 10, '#4b9fd0'); R(c, 27, 54, 3, 3, o); R(c, 23, 57, 11, 3, '#fff'); R(c, 43, 50, 14, 4, '#e4573d'); R(c, 44, 46, 12, 4, '#2f6fc4'); R(c, 43, 54, 14, 4, '#3fae78');
+  R(c, 28, 69, 24, 7, '#2f6fc4'); R(c, 31, 72, 18, 1, '#fff');
+  // 릴스 촬영 세트
+  R(c, 88, 4, 50, 34, o); R(c, 90, 6, 46, 30, '#f7a48f'); R(c, 90, 36, 46, 30, '#f7c4b3'); R(c, 90, 36, 46, 2, '#e98e78');
+  [[96, 12], [124, 10], [110, 20], [128, 26], [98, 27]].forEach(([x, y]) => { R(c, x + 1, y, 1, 3, '#fff'); R(c, x, y + 1, 3, 1, '#fff'); });
+  // 테이블
+  R(c, 15, 111, 34, 34, o); R(c, 16, 112, 32, 26, '#fff'); R(c, 16, 138, 32, 6, '#b3bbca'); R(c, 21, 117, 11, 8, '#ffd166'); R(c, 37, 120, 5, 6, '#e4573d');
+  // 화분
+  R(c, 130, 150, 10, 10, '#b9793f'); R(c, 127, 136, 16, 14, '#3a7a62'); R(c, 131, 132, 8, 6, '#44896d');
+  R(c, 60, 160, 24, 16, '#7fc3cf'); R(c, 60, 150, 24, 11, '#5a6478'); R(c, 62, 152, 20, 7, '#7f889c'); R(c, 0, 162, 60, 14, '#33283a'); R(c, 84, 162, 60, 14, '#33283a');
 }
 
 // ── 아이콘 (16x16) ───────────────────────
@@ -224,6 +230,11 @@ export const ICONS = {
   noodle: (c) => bowl(c, '#ffeec2', [[5, 3, 6, 2, '#ffe08a'], [6, 5, 1, 2, '#e0b36c'], [9, 5, 1, 2, '#e0b36c'], [7, 2, 2, 1, '#5fae5b']]),
   cutlet: (c) => { R(c, 1, 5, 14, 9, '#251f33'); R(c, 2, 6, 12, 7, '#f4f1ea'); R(c, 3, 7, 8, 5, '#b9793f'); R(c, 5, 7, 1, 5, '#ffe08a'); R(c, 8, 7, 1, 5, '#ffe08a'); R(c, 11, 7, 2, 4, '#5fae5b'); },
   kimbap: (c) => { [[6, 2, 4], [5, 4, 6], [4, 6, 8], [3, 8, 10], [2, 10, 12], [2, 12, 12]].forEach(([x, y, w]) => { R(c, x - 1, y, w + 2, 2, '#251f33'); R(c, x, y, w, 2, '#fff'); }); R(c, 5, 9, 6, 5, '#234a3a'); },
+  burrito: (c) => { [[8, 1, 6], [6, 3, 9], [4, 5, 10], [3, 7, 9], [2, 9, 8], [2, 11, 6]].forEach(([x, y, w]) => { R(c, x - 1, y - 1, w + 2, 4, '#251f33'); }); [[8, 1, 6], [6, 3, 9], [4, 5, 10], [3, 7, 9], [2, 9, 8], [2, 11, 6]].forEach(([x, y, w], i) => R(c, x, y, w, 2, i > 2 ? '#cfd3da' : '#f5d9a8')); R(c, 9, 1, 2, 2, '#5fae5b'); R(c, 11, 1, 2, 1, '#e4573d'); R(c, 12, 2, 2, 1, '#6d4030'); R(c, 7, 5, 2, 1, '#d9a873'); },
+  heart: (c) => { R(c, 2, 2, 5, 3, '#251f33'); R(c, 9, 2, 5, 3, '#251f33'); [[1, 4, 14], [1, 6, 14], [2, 8, 12], [4, 10, 8], [6, 12, 4]].forEach(([x, y, w]) => R(c, x, y, w, 2, '#251f33')); R(c, 3, 3, 3, 2, '#f58ca0'); R(c, 10, 3, 3, 2, '#f58ca0'); [[2, 5, 12], [2, 6, 12], [3, 7, 10], [5, 9, 6], [7, 11, 2]].forEach(([x, y, w]) => R(c, x, y, w, 2, '#f58ca0')); R(c, 4, 4, 2, 2, '#fff'); },
+  guitar: (c) => { for (let i = 0; i < 7; i++) R(c, 8 + i, 7 - i, 2, 2, '#251f33'); R(c, 13, 0, 3, 3, '#e0b36c'); R(c, 2, 6, 8, 9, '#251f33'); R(c, 1, 9, 11, 5, '#251f33'); R(c, 3, 7, 6, 7, '#e4573d'); R(c, 2, 10, 9, 3, '#e4573d'); R(c, 5, 9, 3, 3, '#fff'); R(c, 4, 12, 3, 1, '#251f33'); },
+  disc: (c) => { R(c, 4, 1, 8, 14, '#251f33'); R(c, 1, 4, 14, 8, '#251f33'); R(c, 2, 2, 12, 12, '#251f33'); R(c, 5, 5, 6, 6, '#7fd0f2'); R(c, 7, 7, 2, 2, '#fff'); R(c, 4, 3, 3, 1, '#7f889c'); R(c, 9, 12, 3, 1, '#7f889c'); },
+  door: (c) => { R(c, 3, 1, 10, 14, '#251f33'); R(c, 4, 2, 8, 13, '#4f93c9'); R(c, 5, 3, 6, 5, '#cfe8f5'); R(c, 10, 9, 1, 2, '#ffd166'); },
   coffee: (c) => { R(c, 9, 0, 1, 4, '#e4573d'); R(c, 3, 3, 10, 2, '#251f33'); R(c, 4, 5, 8, 10, '#251f33'); R(c, 5, 5, 6, 9, '#6d4030'); R(c, 6, 6, 2, 2, '#cfe8f5'); R(c, 9, 8, 2, 2, '#cfe8f5'); },
   cake: (c) => { R(c, 7, 0, 2, 2, '#ffc54d'); R(c, 7, 2, 2, 4, '#4b9fd0'); R(c, 1, 6, 14, 9, '#251f33'); R(c, 2, 7, 12, 3, '#fff'); R(c, 2, 10, 12, 4, '#f5c98f'); R(c, 2, 11, 12, 1, '#e4573d'); R(c, 3, 6, 2, 2, '#e4573d'); R(c, 11, 6, 2, 2, '#e4573d'); },
   gift: (c, col = '#e4573d') => { R(c, 1, 5, 14, 10, '#251f33'); R(c, 2, 6, 12, 8, col); R(c, 7, 5, 2, 10, '#ffe08a'); R(c, 2, 8, 12, 1, '#251f33'); R(c, 3, 2, 4, 4, '#251f33'); R(c, 9, 2, 4, 4, '#251f33'); R(c, 4, 3, 3, 2, '#ffe08a'); R(c, 9, 3, 3, 2, '#ffe08a'); },
