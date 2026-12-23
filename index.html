@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>김영우의 모험</title>
+<meta name="description" content="100만원을 모으면 선물이 기다린다">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b2340">
+<meta property="og:type" content="website">
+<meta property="og:title" content="김영우의 모험">
+<meta property="og:description" content="100만원을 모으면 선물이 기다린다">
+<meta property="og:image" content="https://uminchoi.github.io/youngwoo-adventure/og.png">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="world"></canvas>
+  <div id="fx"></div>
+  <header id="hud" hidden>
+    <div class="stat" id="hp"><span>체력</span><div class="bar"><i></i></div><b></b></div>
+    <div class="stat" id="st"><span>스트레스</span><div class="bar"><i></i><u></u></div><b></b></div>
+    <div class="money"><span id="day"></span><b id="won"></b><small></small><div class="bar"><i></i></div></div>
+  </header>
+  <div id="goal" hidden></div>
+  <nav id="side" hidden><button id="bPhone" aria-label="폰 보기"></button><button id="bMap" aria-label="지도"></button><button id="bSnd" aria-label="소리"></button></nav>
+  <div id="stick" hidden><i></i></div>
+  <button id="act" hidden></button>
+  <div id="ui"></div>
+  <div id="fade"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
