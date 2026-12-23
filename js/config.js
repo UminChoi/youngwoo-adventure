@@ -25,14 +25,15 @@ export const CONFIG = {
   goal: 1000000,
   startMoney: 10000,
   startHp: 80,
-  walkCost: 0.06,            // 한 칸 걸을 때 줄어드는 체력
+  startStress: 15,
+  walkCost: 0.1,            // 한 칸 걸을 때 줄어드는 체력
   venomAt: 90,               // 스트레스가 이 값을 넘으면 표독해짐
 
   jobs: {
-    campus: { name: '교내 근로', pay: 90000, hp: 14, stress: 24 },
-    reels: { name: '릴스 찍기', min: 30000, max: 400000, hp: 20, stress: 35 },
+    campus: { name: '교내 근로', pay: 80000, hp: 16, stress: 28 },
+    reels: { name: '릴스 찍기', min: 30000, max: 300000, hp: 24, stress: 40 },
   },
-  phone: { stress: 12, battery: 25 },
+  phone: { stress: 10, battery: 25 },
 
   mateStress: 10,            // 룸메이트의 빈 침대 (한 판에 한 번)
 

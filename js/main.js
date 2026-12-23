@@ -1,14 +1,14 @@
-import { CONFIG as C } from './config.js?v=3';
-import * as A from './art.js?v=3';
-import { MINI, h, pix, icon, pick, shuffle } from './minigames.js?v=3';
-import * as au from './audio.js?v=3';
+import { CONFIG as C } from './config.js?v=4';
+import * as A from './art.js?v=4';
+import { MINI, h, pix, icon, pick, shuffle } from './minigames.js?v=4';
+import * as au from './audio.js?v=4';
 const { sfx } = au, T = A.T, $ = (s) => document.querySelector(s), ui = $('#ui'), app = $('#app');
 const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEY = 'youngwoo-adventure-v2';
 
 /* ── 상태 ── */
-const fresh = () => ({ step: 0, scene: 'room', x: 62, y: 80, dir: 'down', hp: C.startHp, stress: 0, money: C.startMoney, day: 1, jobs: 0, best: 0, batt: 100, outfit: 'pajama', last: {}, won: false, gift: null, note: '', mate: false });
+const fresh = () => ({ step: 0, scene: 'room', x: 62, y: 80, dir: 'down', hp: C.startHp, stress: C.startStress, money: C.startMoney, day: 1, jobs: 0, best: 0, batt: 100, outfit: 'pajama', last: {}, won: false, gift: null, note: '', mate: false, tutHp: false, tutVenom: false });
 if (new URLSearchParams(location.search).has('reset')) { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); } // 테스트용: 주소 끝에 ?reset
 let S = fresh(), started = false, busy = 0, sleeping = false;
 const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s.money === 'number' ? { ...fresh(), ...s } : null; } catch { return null; } };
@@ -27,9 +27,9 @@ function hud() {
   set('#hp', S.hp, S.hp <= 20); set('#st', S.stress, venom());
   $('#won').textContent = won(S.money); $('.money small').textContent = '/ ' + won(C.goal); $('.money i').style.transform = `scaleX(${Math.min(1, S.money / C.goal)})`; $('#day').textContent = S.day + '일차';
   $('#fx').classList.toggle('venom', started && venom());
-  const on = started && !S.gift; $('#hud').hidden = !on || S.step < 3; $('#side').hidden = !on || S.step < 3;
-  const g = $('#goal'); g.hidden = !on; app.style.setProperty('--gt', S.step < 3 ? '14px' : $('#hud').offsetHeight + 16 + 'px');
-  $('#side').style.top = `calc(env(safe-area-inset-top,0px) + ${$('#hud').offsetHeight + 16}px)`; g.classList.toggle('l', S.step >= 3);
+  const on = started && !S.gift; $('#hud').hidden = !on; $('#side').hidden = !on || S.step < 3;
+  const g = $('#goal'); g.hidden = !on; app.style.setProperty('--gt', $('#hud').offsetHeight + 16 + 'px');
+  $('#side').style.top = `calc(env(safe-area-inset-top,0px) + ${$('#hud').offsetHeight + 16}px)`; g.classList.add('l');
   g.textContent = ['이불을 정리하자', '욕실에서 씻자', '옷장에서 옷을 갈아입자'][S.step] || (S.hp <= 0 ? '배고프다… 밥부터 먹자' : venom() ? '표독한 상태! 쉬거나 먹자' : `선물까지 ${won(Math.max(0, C.goal - S.money))}`);
 }
 
@@ -74,23 +74,39 @@ const steps = [
 async function work(kind) {
   if (S.hp <= 0) return say(['배고파서 손이 떨려…', '밥부터 먹어야 일할 수 있겠어.'], { m: 'tired' });
   if (venom()) return say([pick(['지금 나한테 일을 시키겠다고?', '말 걸지 마. 문다.', '하… 진짜… 하…']), '(영우가 표독해졌다. 자거나, 먹거나, 폰을 보자.)']);
-  const j = C.jobs[kind], pay = kind === 'campus' ? `고정 급여 <b>${won(j.pay)}</b>` : `성적에 따라 <b>${won(j.min)} ~ ${won(j.max)}</b>`;
+  const j = C.jobs[kind], pay = kind === 'campus' ? `고정 급여 <b>${won(j.pay)}</b>\n시간 제한은 없지만, 끝까지 완수해야 받습니다.` : `성적에 따라 <b>${won(j.min)} ~ ${won(j.max)}</b>`;
   if (!await ask(j.name, `<p>${kind === 'campus' ? '융합교육관 근로장학생 업무입니다.' : '융합교육관 촬영 세트에서 릴스를 한 편 찍습니다.'}\n${pay}</p><div class="fx"><span class="dn">체력 −${j.hp}</span><span class="dn">스트레스 +${j.stress}</span></div>`, [['시작하기', 1, 1], ['다음에', 0]])) return;
   const g = pick(MINI[kind].filter((x) => x.name !== S.last[kind])); S.last[kind] = g.name;
   if (!await ask(g.name, `<p>${g.desc}</p>`, [['준비 완료', 1, 1]])) return;
   busy++; au.stopBgm();
   const root = h('div', 'mg', `<h2>${g.name}</h2>`), body = h('div'); body.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:12px;min-height:0'; body._pal = pal(); root.append(body); ui.append(root);
   const n = h('div', 'count'); root.append(n); for (const k of [3, 2, 1]) { n.textContent = k; sfx.tap(); await wait(600); } n.remove();
-  const score = await new Promise((res) => g.run(body, res)); await wait(350); root.remove(); busy--; au.startBgm();
+  const res = await new Promise((done) => {
+    if (kind === 'campus') { const q = h('button', 'quit', '포기'); q.onclick = async () => { if (await ask('일을 포기할까요?', '<p>급여를 받을 수 없어요.\n체력과 스트레스는 그대로예요.</p>', [['계속 일하기', 0, 1], ['포기하기', 1]])) done(null); }; root.append(q); }
+    g.run(body, done);
+  }); await wait(350); root.remove(); busy--; au.startBgm();
+  if (res === null) return say('오늘은 여기까지… 급여는 못 받았다.', { m: 'tired' });
+  const score = kind === 'campus' ? 1 : res;
   const earn = kind === 'campus' ? j.pay : Math.round((j.min + (j.max - j.min) * score ** 2) / 1000) * 1000;
   S.jobs++; if (kind === 'reels') S.best = Math.max(S.best, earn); change({ money: earn, hp: -j.hp, stress: j.stress }); sfx.coin();
   const tier = score > 0.85 ? 2 : score > 0.5 ? 1 : 0;
-  const cm = kind === 'campus' ? ['괜찮아요, 월급은 똑같이 나가니까요.', '일 잘하네요. 다음에도 부탁해요.', '정규직 전환 생각 있어요?'][tier] : ['댓글 3개. 그중 2개는 본인.', '알고리즘을 살짝 탔다!', '떡상! 전교생이 알아본다.'][tier];
+  const cm = kind === 'campus' ? (res.miss === 0 ? '실수가 하나도 없네요. 정규직 전환 생각 있어요?' : pick(['수고했어요. 다음에도 부탁해요.', '덕분에 일찍 퇴근하겠어요.'])) : ['댓글 3개. 그중 2개는 본인.', '알고리즘을 살짝 탔다!', '떡상! 전교생이 알아본다.'][tier];
   const views = Math.round(300 + score ** 3 * 1200000);
-  await ask(kind === 'campus' ? '근로 완료!' : '업로드 완료!', `<div class="center"><p>성적 ${Math.round(score * 100)}점${kind === 'reels' ? ` · 조회수 ${views.toLocaleString('ko-KR')}회` : ''}</p><div class="pay">+${won(earn)}</div><p>${cm}</p></div>`, [['확인', 1, 1]], face(score > 0.5 ? 'happy' : 'tired'));
+  await ask(kind === 'campus' ? '근로 완료!' : '업로드 완료!', `<div class="center"><p>${kind === 'reels' ? `성적 ${Math.round(score * 100)}점 · 조회수 ${views.toLocaleString('ko-KR')}회` : `${res.sec}초 만에 완수 · 실수 ${res.miss}번`}</p><div class="pay">+${won(earn)}</div><p>${cm}</p></div>`, [['확인', 1, 1]], face(score > 0.5 ? 'happy' : 'tired'));
   if (S.money >= C.goal) return ending();
   if (venom()) await say(['…', '하, 다 마음에 안 들어.', '(스트레스가 90%를 넘어 영우가 표독해졌다!)']);
   else if (S.hp <= 0) await say('꼬르륵… 더는 못 해. 밥 먹으러 가자.', { m: 'tired' });
+}
+
+/* ── 처음 한 번만 뜨는 튜토리얼 카드 ── */
+async function tutorial(kind) {
+  drop(); keys.clear(); S[kind] = true; save(); const hp = kind === 'tutHp', full = [...C.foods].sort((a, b) => (hp ? b.hp - a.hp : b.stress - a.stress))[0], cheap = C.foods.find((f) => f.tab);
+  const rows = hp ? [['spoon', '식당가에서 밥 먹기', `맵 위쪽 길. ${full.name}가 체력 +${full.hp}로 최고`], ['kimbap', '돈이 없다면', `${cheap.name}은 외상도 돼요`], ['bed', '잠과 폰은 소용없어요', '배고픔은 먹어야만 풀려요']]
+    : [['bed', '기숙사에서 자기', '스트레스가 0이 되고 폰도 충전돼요'], ['spoon', '식당가에서 밥 먹기', `조금 줄어요. ${full.name}이 −${full.stress}로 최고`], ['phone', '폰 보기', `한 번에 −${C.phone.stress}, 배터리 ${C.phone.battery}% 사용`]];
+  await panel(hp ? '튜토리얼: 체력이 0이 됐어요' : '튜토리얼: 영우가 표독해졌어요', (p, close) => {
+    p.append(face(hp ? 'tired' : 'venom'), h('p', '', hp ? '배가 고프면 알바를 할 수 없고 걸음도 느려져요.' : `스트레스가 ${C.venomAt}%를 넘으면 표독한 상태가 돼서 알바를 할 수 없어요.`));
+    rows.forEach(([i, t, d]) => { const r = h('div', 'item'); r.append(icon(i), h('span', '', t), h('small', '', d)); p.append(r); }); buttons(p, close, [['알겠어요', 1, 1]]);
+  });
 }
 
 /* ── 회복 ── */
@@ -121,10 +137,9 @@ async function sleep() {
 }
 
 async function mateBed() {
-  if (S.step < 3) return say('룸메이트 침대다. 일단 내 준비부터 하자.');
   if (S.mate) return say('비어 있는 룸메이트 침대다.');
   await say('룸메이트는 오늘 돌아오지 않을 것 같다', { m: 'happy' });
-  if (S.stress <= 0) return; // 줄일 스트레스가 없으면 1회 기회를 아껴 둠
+  if (S.stress <= 0) return say('(지금은 스트레스가 없다. 쌓였을 때 다시 와 보자.)');
   S.mate = true; change({ stress: -C.mateStress }); sfx.ok(); await say('영우의 스트레스가 살짝 감소했다', { m: 'happy' });
 }
 
@@ -177,8 +192,8 @@ const HALLS = [
   { at: [72, 154], r: 17, label: '밖으로 나가기', run: () => goOut('edu') },
 ];
 const NPCS = [
-  { s: 'hall', x: 4.6, y: 2.9, n: '근로 선배', H: '#7a4a2b', C: '#2f9e6b', long: 1, t: ['교내 근로는 언제나 9만원이야.\n실수해도 9만원, 잘해도 9만원.', '생일이라며? 축하해! 근데 책은 정리하고 가.'] },
-  { s: 'hall', x: 7.8, y: 7.4, n: '릴스 장인', H: '#b9793f', C: '#e4573d', t: ['릴스는 성적이 전부야.\n대박 나면 한 편에 40만원까지 봤어.', '대신 스트레스가 장난 아니지. 연속으로 찍다간 표독해진다?'] },
+  { s: 'hall', x: 4.6, y: 2.9, n: '근로 선배', H: '#7a4a2b', C: '#2f9e6b', long: 1, t: [`교내 근로는 언제나 ${won(C.jobs.campus.pay)}이야.\n대신 끝까지 해내야 받을 수 있어.`, '생일이라며? 축하해! 근데 강의실 불은 끄고 가.'] },
+  { s: 'hall', x: 7.8, y: 7.4, n: '릴스 장인', H: '#b9793f', C: '#e4573d', t: [`릴스는 성적이 전부야.\n대박 나면 한 편에 ${won(C.jobs.reels.max)}까지 봤어.`, '대신 스트레스가 장난 아니지. 연속으로 찍다간 표독해진다?'] },
   { s: 'campus', x: 8.2, y: 7.6, n: '배부른 학생', H: '#33283a', C: '#f0a13a', t: ['걷기만 해도 배는 조금씩 고파져.\n배 채우는 데는 찌개찌개가 최고야.', '스트레스 받을 땐 백소정 돈까스지.'] },
   { s: 'campus', x: 11.5, y: 19.4, n: '캠퍼스 고양이', cat: 1, t: ['냐아.', '(생일을 축하한다는 뜻인 것 같다.)'] },
 ].map((n) => ({ ...n, x: n.x * T, y: n.y * T, i: 0 }));
@@ -229,6 +244,7 @@ const g = world.getContext('2d'); let last = 0, time = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt; if (ui.querySelector('.mg')) return;
   const dpr = Math.min(3, devicePixelRatio || 1), cw = Math.round(world.clientWidth * dpr), ch = Math.round(world.clientHeight * dpr); if (world.width !== cw || world.height !== ch) { world.width = cw; world.height = ch; }
+  if (started && !busy && S.step >= 3) { if (S.hp <= 0 && !S.tutHp) tutorial('tutHp'); else if (venom() && !S.tutVenom) tutorial('tutVenom'); }
   if (started && !busy) move(dt); else moving = false;
   const inHall = started && S.scene === 'hall', room = started && S.scene !== 'campus', k = Math.max(1, room ? Math.floor(cw / 146) : Math.floor(cw / (11.5 * T))), vw = cw / k, vh = ch / k;
   let cx, cy; if (room) { cx = 72 - vw / 2; cy = 88 - vh / 2; } else if (started) { cx = S.x - vw / 2; cy = S.y - 10 - vh / 2; } else { cx = 90 + Math.sin(time / 9) * 50; cy = 90 + Math.cos(time / 11) * 70; }
