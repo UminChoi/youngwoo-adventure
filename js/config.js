@@ -6,10 +6,11 @@ export const CONFIG = {
   sender: '친구',            // 엔딩 메신저에 뜨는 보낸 사람 이름
 
   // 엔딩에서 고를 수 있는 선물 3가지
+  // choices: 고른 뒤 한 번 더 고르는 목록, input: 직접 입력
   gifts: [
-    { name: '선물 1', desc: '첫 번째 선물', color: '#e4573d' },
-    { name: '선물 2', desc: '두 번째 선물', color: '#2f7fc1' },
-    { name: '선물 3', desc: '세 번째 선물', color: '#2f9e6b' },
+    { icon: 'roll', name: '고디바 초코 롤케익', desc: '진한 초코가 돌돌' },
+    { icon: 'cushion', name: '치이카와 쿠션', desc: '캐릭터를 고를 수 있어요', choices: ['치이카와', '하치와레', '우사기', '모몽가', '랏코', '쿠리만쥬', '시사'] },
+    { icon: 'pencil', name: '위에 2개 다 너무 밤티;', desc: '원하는 걸 직접 적기', input: true },
   ],
 
   // 100만원을 모으면 순서대로 도착하는 메시지

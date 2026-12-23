@@ -1,14 +1,14 @@
-import { CONFIG as C } from './config.js?v=2';
-import * as A from './art.js?v=2';
-import { MINI, h, pix, icon, pick, shuffle } from './minigames.js?v=2';
-import * as au from './audio.js?v=2';
+import { CONFIG as C } from './config.js?v=3';
+import * as A from './art.js?v=3';
+import { MINI, h, pix, icon, pick, shuffle } from './minigames.js?v=3';
+import * as au from './audio.js?v=3';
 const { sfx } = au, T = A.T, $ = (s) => document.querySelector(s), ui = $('#ui'), app = $('#app');
 const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEY = 'youngwoo-adventure-v2';
 
 /* ── 상태 ── */
-const fresh = () => ({ step: 0, scene: 'room', x: 62, y: 80, dir: 'down', hp: C.startHp, stress: 0, money: C.startMoney, day: 1, jobs: 0, best: 0, batt: 100, outfit: 'pajama', last: {}, won: false, gift: null, mate: false });
+const fresh = () => ({ step: 0, scene: 'room', x: 62, y: 80, dir: 'down', hp: C.startHp, stress: 0, money: C.startMoney, day: 1, jobs: 0, best: 0, batt: 100, outfit: 'pajama', last: {}, won: false, gift: null, note: '', mate: false });
 if (new URLSearchParams(location.search).has('reset')) { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); } // 테스트용: 주소 끝에 ?reset
 let S = fresh(), started = false, busy = 0, sleeping = false;
 const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s.money === 'number' ? { ...fresh(), ...s } : null; } catch { return null; } };
@@ -136,16 +136,26 @@ async function ending() {
   for (const m of C.messages) { await wait(900); const e = h('div', 'msg'); e.textContent = m; scr.append(e); sfx.msg(); e.scrollIntoView({ block: 'end' }); }
   await wait(500); await new Promise((r) => { const b = h('button', 'btn main', '선물 고르러 가기'); b.style.marginTop = 'auto'; b.onclick = r; scr.append(b); b.scrollIntoView(); }); s.remove();
   while (S.gift === null) {
-    const i = await panel('선물을 하나 골라주세요', (p, close) => { p.append(h('p', '', '한 번 고르면 바꿀 수 없어요.')); const g = h('div', 'gifts'); C.gifts.forEach((x, k) => { const b = h('button'); b.append(icon('gift', x.color), h('span', '', x.name), h('small', '', x.desc)); b.onclick = () => { sfx.tap(); close(k); }; g.append(b); }); p.append(g); });
-    if (await ask(`${C.gifts[i].name}, 이걸로 할까요?`, `<p>${C.gifts[i].desc}</p>`, [['이걸로 할래', 1, 1], ['다시 고르기', 0]])) S.gift = i;
+    const i = await panel('선물을 하나 골라주세요', (p, close) => { p.append(h('p', '', '한 번 확정하면 바꿀 수 없어요.')); C.gifts.forEach((x, k) => { const b = h('button', 'item'); b.append(icon(x.icon), h('span', '', x.name), h('small', '', x.desc)); b.onclick = () => { sfx.tap(); close(k); }; p.append(b); }); });
+    const x = C.gifts[i]; let note = '';
+    if (x.choices) note = await panel('어떤 캐릭터로 할까요?', (p, close) => { const l = h('div', 'chars'); x.choices.forEach((n) => { const b = h('button', 'btn', n); b.onclick = () => { sfx.tap(); close(n); }; l.append(b); }); p.append(l); buttons(p, close, [['다시 고르기', null]]); });
+    if (x.input) note = await panel('그럼 뭐 갖고 싶은데?', (p, close) => {
+      const t = h('input', 'wish'); t.type = 'text'; t.maxLength = 40; t.placeholder = '갖고 싶은 선물'; t.setAttribute('aria-label', '갖고 싶은 선물'); p.append(t);
+      buttons(p, () => close(t.value.trim()), [['이걸로 정하기', 1, 1]]); const ok = p.querySelector('.btn'); ok.disabled = true; t.oninput = () => { ok.disabled = !t.value.trim(); }; buttons(p, close, [['다시 고르기', null]]);
+    });
+    if (note === null) continue;
+    const c = h('div', 'pay wishText center'); c.textContent = giftName(i, note);
+    if (await ask('이걸로 할까요?', '', [['이걸로 할래', 1, 1], ['다시 고르기', 0]], c)) { S.gift = i; S.note = note; }
   }
   save(); hud(); busy--; finale();
 }
+// 직접 입력한 글자가 들어가므로 화면에는 항상 textContent로 넣을 것
+const giftName = (i, note) => { const x = C.gifts[i]; return x.input && note ? note : note ? `${x.name} (${note})` : x.name; };
 function finale() {
   au.birthday(); const g = C.gifts[S.gift]; for (let i = 0; i < 36; i++) { const c = h('div', 'conf'); c.style.cssText = `left:${Math.random() * 100}%;background:${pick(['#ffd166', '#e4573d', '#7fd0f2', '#8ff0b8', '#fff'])};animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s`; ui.append(c); }
   panel(`${C.hero}야, 생일 축하해!`, (p) => {
-    const ic = h('div', 'bigico'); ic.append(icon('gift', g.color)); p.classList.add('center'); p.append(ic, h('p', '', '고른 선물'), h('div', 'pay', g.name), h('p', '', `${S.day}일 동안 알바 ${S.jobs}번으로 ${won(S.money)} 달성${S.best ? `\n릴스 최고 수입 ${won(S.best)}` : ''}`));
-    const b = h('div', 'btns'), sh = h('button', 'btn main', `${C.sender}에게 결과 보내기`), text = `김영우의 모험 클리어! 내가 고른 선물은 "${g.name}" 🎁 (${S.day}일차, ${won(S.money)})`;
+    const name = giftName(S.gift, S.note), nm = h('div', 'pay wishText'), ic = h('div', 'bigico'); nm.textContent = name; ic.append(icon(g.icon)); p.classList.add('center'); p.append(ic, h('p', '', '고른 선물'), nm, h('p', '', `${S.day}일 동안 알바 ${S.jobs}번으로 ${won(S.money)} 달성${S.best ? `\n릴스 최고 수입 ${won(S.best)}` : ''}`));
+    const b = h('div', 'btns'), sh = h('button', 'btn main', `${C.sender}에게 결과 보내기`), text = `김영우의 모험 클리어! 내가 고른 선물은 "${name}" 🎁 (${S.day}일차, ${won(S.money)})`;
     sh.onclick = async () => { au.unlock(); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); sh.textContent = '복사했어요. 붙여넣어 보내주세요!'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = '이 화면을 캡처해서 보내주세요!'; } };
     b.append(sh); p.append(b);
   });
@@ -197,7 +207,7 @@ const doAct = async () => { if (busy || !target) return; au.unlock(); sfx.tap();
 act.onclick = doAct;
 addEventListener('keydown', (e) => { if (busy) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); e.preventDefault(); } if ((k === ' ' || k === 'enter') && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); doAct(); } });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); drop(); });
-document.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 const solid = (x, y) => { const f = { room: A.roomSolid, hall: A.hallSolid, campus: A.campusSolid }[S.scene]; return [[-4, -4], [4, -4], [-4, 1], [4, 1]].some(([a, b]) => f(Math.floor((x + a) / T), Math.floor((y + b) / T))) || NPCS.some((n) => n.s === S.scene && Math.abs(n.x - x) < 9 && Math.abs(n.y - y) < 6); };
 let walk = 0, moving = false;
 function move(dt) {
